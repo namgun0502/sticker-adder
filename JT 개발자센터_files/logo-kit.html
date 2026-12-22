@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<!-- saved from url=(0032)https://ds.janytree.app/logo-kit -->
+<html lang="ko" data-typeset="productive" data-theme=""><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JT 로고 킷</title>
+<link rel="stylesheet" href="./jt-tokens.css">
+<link rel="stylesheet" href="./jt-utilities.css">
+<style>
+  body{margin:0;background:var(--color-bg-layout);color:var(--color-text);
+       font-family:var(--font-base);font-size:var(--fs-base);line-height:var(--lh-normal)}
+  .wrap{max-width:var(--container-max);margin:0 auto;padding:var(--space-5) var(--space-5) var(--space-12)}
+  h2{font-size:var(--fs-xl);margin:var(--space-9) 0 var(--space-2);font-weight:700}
+  h2:first-of-type{margin-top:var(--space-2)}
+  .lead{color:var(--color-text-secondary);margin:0 0 var(--space-4)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--space-4)}
+  .cell{background:var(--color-bg-container);border:1px solid var(--color-border);
+        border-radius:var(--r-md);overflow:hidden;display:flex;flex-direction:column}
+  .stage{flex:1;display:flex;align-items:center;justify-content:center;
+         min-height:150px;padding:var(--space-6) var(--space-5)}
+  .stage.dark{background:var(--color-primary)}
+  .stage img{max-width:100%;height:auto}
+  .meta{padding:var(--space-3) var(--space-4);border-top:1px solid var(--color-split)}
+  .meta b{display:block;font-size:var(--fs-sm)}
+  .meta .file{font-family:var(--font-num);font-size:var(--fs-xs);
+              background:var(--color-fill-hover);border:1px solid var(--color-border);
+              border-radius:var(--r-sm);padding:1px 6px;cursor:pointer;display:inline-block;
+              margin-top:var(--space-1)}
+  .meta .file:hover{background:var(--color-fill-active)}
+  .meta p{margin:var(--space-2) 0 0;font-size:var(--fs-sm);
+          color:var(--color-text-secondary);line-height:var(--lh-snug)}
+  .sizes{display:flex;align-items:flex-end;gap:var(--space-7);flex-wrap:wrap;
+         padding:var(--space-5);background:var(--color-bg-container);
+         border:1px solid var(--color-border);border-radius:var(--r-md)}
+  .sz{text-align:center}
+  .sz img{display:block;margin:0 auto var(--space-2)}
+  .sz span{font-family:var(--font-num);font-size:var(--fs-xs);color:var(--color-text-secondary)}
+  .sz.bad span{color:var(--color-error-text)}
+  .clear{position:relative;display:inline-block;padding:38px;
+         background:var(--color-bg-container);border:1px dashed var(--color-border-strong);
+         border-radius:var(--r-md)}
+  .clear::before{content:"";position:absolute;inset:38px;outline:1px dashed var(--color-accent);
+                 outline-offset:0}
+  .dont{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--space-3)}
+  .dont .cell .stage{min-height:110px;background:var(--color-bg-container)}
+  .dont .meta{color:var(--color-error-text);font-size:var(--fs-sm)}
+  body.bare .lead,body.bare h2{display:none}
+  body.bare{background:transparent} body.bare .wrap{padding:0;max-width:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="lead">
+  파일 이름을 누르면 복사됩니다. <b>먹색/흰색 2종만</b> 있고, 색을 바꾸거나 비율을 왜곡하지 않습니다.
+</p>
+
+<h2>형태 5종</h2>
+<div class="grid" id="forms">
+  <div class="cell">
+    <div class="stage">
+      <img src="./logo-h.svg" alt="Horizontal (기본)" style="height:44px">
+    </div>
+    <div class="meta">
+      <b>Horizontal (기본)</b>
+      <button class="file" data-f="logo-h.svg">logo-h.svg</button>
+      <p>좌측 심볼 + 우측 워드마크. 문서 헤더·명함·웹 상단바 등 가로 공간이 넉넉한 대부분의 경우.</p>
+    </div>
+  </div>
+  <div class="cell">
+    <div class="stage dark">
+      <img src="./logo-h-light.svg" alt="Horizontal — Reversed" style="height:44px">
+    </div>
+    <div class="meta">
+      <b>Horizontal — Reversed</b>
+      <button class="file" data-f="logo-h-light.svg">logo-h-light.svg</button>
+      <p>흰색 단색. 어두운 배경·사진 위·부스 사이니지.</p>
+    </div>
+  </div>
+  <div class="cell">
+    <div class="stage">
+      <img src="./logo-h-tagline.svg" alt="Horizontal + 태그라인" style="height:56px">
+    </div>
+    <div class="meta">
+      <b>Horizontal + 태그라인</b>
+      <button class="file" data-f="logo-h-tagline.svg">logo-h-tagline.svg</button>
+      <p>“Professional Dermo Cosmetics”가 붙은 형태. 회사 소개·표지·대외 문서처럼 <b>무엇을 하는 회사인지 함께 말해야 할 때</b>. </p>
+    </div>
+  </div>
+  <div class="cell">
+    <div class="stage">
+      <img src="./logo-mark.svg" alt="Mark (심볼)" style="height:64px">
+    </div>
+    <div class="meta">
+      <b>Mark (심볼)</b>
+      <button class="file" data-f="logo-mark.svg">logo-mark.svg</button>
+      <p>앱 아이콘·파비콘·SNS 프로필처럼 <b>정사각이고 아주 작은</b> 자리. 글자가 안 읽히는 크기에서 씁니다.</p>
+    </div>
+  </div>
+  <div class="cell">
+    <div class="stage">
+      <img src="./logo-v.svg" alt="Vertical (세로형)" style="height:88px">
+    </div>
+    <div class="meta">
+      <b>Vertical (세로형)</b>
+      <button class="file" data-f="logo-v.svg">logo-v.svg</button>
+      <p>로그인·스플래시·표지처럼 <b>세로로 중앙 정렬</b>하는 자리. 2단 구성이라 가로형보다 1.8배 이상 크게 잡아야 균형이 맞습니다.</p>
+    </div>
+  </div>
+  <div class="cell">
+    <div class="stage">
+      <img src="./logo.svg" alt="Wordmark (글자만)" style="height:36px">
+    </div>
+    <div class="meta">
+      <b>Wordmark (글자만)</b>
+      <button class="file" data-f="logo.svg">logo.svg</button>
+      <p>심볼이 이미 옆에 있거나, 아주 납작한 자리. 워드마크 단독은 <b>브랜드 인지가 약하므로</b> 기본으로 쓰지 않습니다.</p>
+    </div>
+  </div></div>
+
+<h2>최소 크기 — 이보다 작게 쓰지 않습니다</h2>
+<p class="lead">가로형(h)은 높이 <b>20px</b>, 심볼 단독은 <b>16px</b>이 바닥입니다. 인쇄는 가로형 폭 12mm.</p>
+<div class="sizes" id="sizes">
+  <div class="sz"><img src="./logo-h.svg" alt="" style="height:20px"><span>가로형 20px — 바닥</span></div>
+  <div class="sz"><img src="./logo-h.svg" alt="" style="height:28px"><span>28px — 상단바 권장</span></div>
+  <div class="sz"><img src="./logo-h.svg" alt="" style="height:44px"><span>44px</span></div>
+  <div class="sz"><img src="./logo-mark.svg" alt="" style="height:16px"><span>심볼 16px — 바닥</span></div>
+  <div class="sz"><img src="./logo-mark.svg" alt="" style="height:32px"><span>심볼 32px</span></div>
+  <div class="sz bad"><img src="./logo-h.svg" alt="" style="height:14px"><span>14px — 금지</span></div></div>
+
+<h2>최소 여백 — 심볼 높이의 50%</h2>
+<p class="lead">점선 안쪽에는 다른 요소가 들어오지 않습니다.</p>
+<div class="clear"><img src="./logo-h.svg" alt="Janytree" style="height:48px"></div>
+
+<h2>하지 말 것</h2>
+<div class="dont" id="dont">
+  <div class="cell">
+    <div class="stage"><img src="./logo-h.svg" alt="" style="height:32px;filter:hue-rotate(150deg) saturate(3)"></div>
+    <div class="meta">🚫 색 바꾸기</div>
+  </div>
+  <div class="cell">
+    <div class="stage"><img src="./logo-h.svg" alt="" style="height:32px;transform:scaleX(1.5)"></div>
+    <div class="meta">🚫 비율 왜곡</div>
+  </div>
+  <div class="cell">
+    <div class="stage"><img src="./logo-h.svg" alt="" style="height:32px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.5))"></div>
+    <div class="meta">🚫 그림자·효과</div>
+  </div>
+  <div class="cell">
+    <div class="stage"><img src="./logo-h.svg" alt="" style="height:32px;opacity:.4"></div>
+    <div class="meta">🚫 투명도 낮추기</div>
+  </div></div>
+
+</div>
+
+<div class="jt-toast-area" role="status" aria-live="polite"><div id="toast" style="display: none;" class="jt-toast">/brand/logo/logo-mark.svg 복사했습니다</div></div>
+
+<script>
+const L = 'brand/logo/';
+
+/* 형태 5종 — 파일 · 이름 · 배경(dark 여부) · 표시 높이 · 설명 */
+const FORMS = [
+  ['logo-h.svg', 'Horizontal (기본)', 0, 44,
+   '좌측 심볼 + 우측 워드마크. 문서 헤더·명함·웹 상단바 등 가로 공간이 넉넉한 대부분의 경우.'],
+  ['logo-h-light.svg', 'Horizontal — Reversed', 1, 44,
+   '흰색 단색. 어두운 배경·사진 위·부스 사이니지.'],
+  ['logo-h-tagline.svg', 'Horizontal + 태그라인', 0, 56,
+   '“Professional Dermo Cosmetics”가 붙은 형태. 회사 소개·표지·대외 문서처럼 <b>무엇을 하는 회사인지 함께 말해야 할 때</b>. '],
+  ['logo-mark.svg', 'Mark (심볼)', 0, 64,
+   '앱 아이콘·파비콘·SNS 프로필처럼 <b>정사각이고 아주 작은</b> 자리. 글자가 안 읽히는 크기에서 씁니다.'],
+  ['logo-v.svg', 'Vertical (세로형)', 0, 88,
+   '로그인·스플래시·표지처럼 <b>세로로 중앙 정렬</b>하는 자리. 2단 구성이라 가로형보다 1.8배 이상 크게 잡아야 균형이 맞습니다.'],
+  ['logo.svg', 'Wordmark (글자만)', 0, 36,
+   '심볼이 이미 옆에 있거나, 아주 납작한 자리. 워드마크 단독은 <b>브랜드 인지가 약하므로</b> 기본으로 쓰지 않습니다.']
+];
+
+document.getElementById('forms').innerHTML = FORMS.map(([f, name, dark, h, desc]) => `
+  <div class="cell">
+    <div class="stage${dark ? ' dark' : ''}">
+      <img src="${L}${f}" alt="${name}" style="height:${h}px">
+    </div>
+    <div class="meta">
+      <b>${name}</b>
+      <button class="file" data-f="${f}">${f}</button>
+      <p>${desc}</p>
+    </div>
+  </div>`).join('');
+
+/* 최소 크기 — 실제 크기로 그립니다 */
+document.getElementById('sizes').innerHTML = `
+  <div class="sz"><img src="${L}logo-h.svg" alt="" style="height:20px"><span>가로형 20px — 바닥</span></div>
+  <div class="sz"><img src="${L}logo-h.svg" alt="" style="height:28px"><span>28px — 상단바 권장</span></div>
+  <div class="sz"><img src="${L}logo-h.svg" alt="" style="height:44px"><span>44px</span></div>
+  <div class="sz"><img src="${L}logo-mark.svg" alt="" style="height:16px"><span>심볼 16px — 바닥</span></div>
+  <div class="sz"><img src="${L}logo-mark.svg" alt="" style="height:32px"><span>심볼 32px</span></div>
+  <div class="sz bad"><img src="${L}logo-h.svg" alt="" style="height:14px"><span>14px — 금지</span></div>`;
+
+/* 하지 말 것 — 실제로 그렇게 그려서 보여줍니다 */
+const BAD = [
+  ['filter:hue-rotate(150deg) saturate(3)', '색 바꾸기'],
+  ['transform:scaleX(1.5)', '비율 왜곡'],
+  ['filter:drop-shadow(0 6px 6px rgba(0,0,0,.5))', '그림자·효과'],
+  ['opacity:.4', '투명도 낮추기']
+];
+document.getElementById('dont').innerHTML = BAD.map(([css, label]) => `
+  <div class="cell">
+    <div class="stage"><img src="${L}logo-h.svg" alt="" style="height:32px;${css}"></div>
+    <div class="meta">🚫 ${label}</div>
+  </div>`).join('');
+
+/* 파일명 복사 */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.file'); if (!b) return;
+  navigator.clipboard?.writeText('/brand/logo/' + b.dataset.f);
+  const t = document.getElementById('toast');
+  t.className = 'jt-toast'; t.style.display = '';
+  t.textContent = `/brand/logo/${b.dataset.f} 복사했습니다`;
+  clearTimeout(window.__tt); window.__tt = setTimeout(() => { t.style.display = 'none'; }, 1800);
+});
+
+const Q = new URLSearchParams(location.search);
+if (Q.get('bare') === '1') document.body.classList.add('bare');
+if (Q.get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+</script>
+
+<script>
+addEventListener('message', function (e) {
+  var d = e.data;
+  if (d && d.jtTheme) document.documentElement.dataset.theme = d.jtTheme === 'dark' ? 'dark' : '';
+});
+try { if (parent !== window) parent.postMessage({ jtThemeRequest: true }, '*'); } catch (_) {}
+</script>
+<script type="module" src="./vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;61b66cdac5694a9a8c26bf7c6152b475&quot;,&quot;r&quot;:1,&quot;spa&quot;:2}" crossorigin="anonymous"></script>
+
+
+</body></html>
