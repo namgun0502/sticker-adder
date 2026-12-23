@@ -9,10 +9,8 @@ import {
   DEFAULT_SAMPLE_PRODUCTS,
   loadProducts,
   loadRecords,
-  loadTheme,
   saveProducts,
   saveRecords,
-  saveTheme,
 } from "@/lib/storage";
 import {
   clearAllRecordsFromDb,
@@ -54,7 +52,6 @@ export function StickerApp({
   setRuntimeSupabaseConfig(initialSupabaseUrl, initialSupabaseAnonKey);
 
   const [activeTab, setActiveTab] = useState<AppTab>("calculator");
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [dbStatus, setDbStatus] = useState<DbSyncStatus>("checking");
   const [dbErrorDetail, setDbErrorDetail] = useState<string>("");
   const [products, setProducts] = useState<StickerProduct[]>(
@@ -194,12 +191,9 @@ export function StickerApp({
 
   // 첫 렌더링 시 로컬 캐시 먼저 띄우고, 이어서 Supabase DB와 동기화
   useEffect(() => {
-    const savedTheme = loadTheme();
+    document.documentElement.removeAttribute("data-theme");
     const savedProducts = loadProducts();
     const savedRecords = loadRecords();
-
-    setTheme(savedTheme);
-    document.documentElement.setAttribute("data-theme", savedTheme);
 
     setProducts(savedProducts);
     setRecords(savedRecords);
@@ -232,13 +226,6 @@ export function StickerApp({
     if (!isLoaded) return;
     saveRecords(records);
   }, [records, isLoaded]);
-
-  const handleToggleTheme = () => {
-    const nextTheme = theme === "light" ? "dark" : "light";
-    setTheme(nextTheme);
-    saveTheme(nextTheme);
-    document.documentElement.setAttribute("data-theme", nextTheme);
-  };
 
   /** 제품 목록 변경(추가/수정/복제/삭제) 시 상태와 Supabase DB를 함께 동기화 */
   const handleChangeProducts = (nextProducts: StickerProduct[]) => {
@@ -321,8 +308,6 @@ export function StickerApp({
         onTabChange={setActiveTab}
         productCount={products.length}
         recordCount={records.length}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
         dbStatus={dbStatus}
         dbErrorDetail={dbErrorDetail}
         onRefreshDb={() => void syncFromSupabase(true)}

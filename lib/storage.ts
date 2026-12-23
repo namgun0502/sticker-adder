@@ -14,7 +14,6 @@ import type {
 
 const PRODUCTS_STORAGE_KEY = "jt_sticker_adder_products_v1";
 const RECORDS_STORAGE_KEY = "jt_sticker_adder_records_v1";
-const THEME_STORAGE_KEY = "jt_sticker_adder_theme_v1";
 
 /** 처음 접속했을 때 남건이 바로 기능을 체험해 볼 수 있는 예시 제품 목록 */
 export const DEFAULT_SAMPLE_PRODUCTS: StickerProduct[] = [
@@ -203,27 +202,6 @@ export function saveRecords(records: MeasurementRecord[]): void {
     window.localStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
   } catch {
     // 저장 공간 부족 또는 브라우저 제한 시 안전하게 무시
-  }
-}
-
-/** 테마(light/dark) 불러오기 */
-export function loadTheme(): "light" | "dark" {
-  if (typeof window === "undefined") return "light";
-  try {
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return saved === "dark" ? "dark" : "light";
-  } catch {
-    return "light";
-  }
-}
-
-/** 테마(light/dark) 저장하기 */
-export function saveTheme(theme: "light" | "dark"): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-  } catch {
-    // 무시
   }
 }
 

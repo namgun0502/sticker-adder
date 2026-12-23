@@ -14,10 +14,6 @@ interface AppHeaderProps {
   productCount: number;
   /** 저장된 측정 이력 개수 (배지 표시용) */
   recordCount: number;
-  /** 현재 화면 테마 (light 또는 dark) */
-  theme: "light" | "dark";
-  /** 라이트/다크 테마 전환 함수 */
-  onToggleTheme: () => void;
   /** Supabase 데이터베이스 연결 상태 */
   dbStatus: DbSyncStatus;
   /** 연결 실패 시 상세 안내 */
@@ -28,7 +24,6 @@ interface AppHeaderProps {
 
 /**
  * 제니트리 상단 헤더 및 탭 네비게이션 (components/AppHeader.tsx)
- * - 라이트/다크 테마에 맞춰 공식 로고 SVG가 자동으로 바뀝니다.
  * - 생산·물류 도메인 식별 색(Indigo #5B5FB8) 배지를 사용합니다.
  */
 export function AppHeader({
@@ -36,8 +31,6 @@ export function AppHeader({
   onTabChange,
   productCount,
   recordCount,
-  theme,
-  onToggleTheme,
   dbStatus,
   dbErrorDetail,
   onRefreshDb,
@@ -47,16 +40,10 @@ export function AppHeader({
       <header className="jt-header">
         <div className="jt-header-inner">
           <div className="jt-brand-group">
-            {/* 라이트/다크 로고 자동 전환 (globals.css의 --logo-*-display 변수 연동) */}
             <img
               src="/brand/logo-h.svg"
               alt="Janytree"
               className="jt-logo-light"
-            />
-            <img
-              src="/brand/logo-h-light.svg"
-              alt="Janytree"
-              className="jt-logo-dark"
             />
             <span className="jt-header-divider" aria-hidden="true" />
             <div className="jt-app-badge">
@@ -101,52 +88,6 @@ export function AppHeader({
                 동기화
               </button>
             )}
-
-            <button
-              type="button"
-              className="jt-btn jt-btn-default jt-btn-sm"
-              onClick={onToggleTheme}
-              aria-label={
-                theme === "light" ? "다크 모드로 전환" : "라이트 모드로 전환"
-              }
-            >
-              {theme === "light" ? (
-                <>
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-                  </svg>
-                  다크 모드
-                </>
-              ) : (
-                <>
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="4" />
-                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-                  </svg>
-                  라이트 모드
-                </>
-              )}
-            </button>
           </div>
         </div>
       </header>

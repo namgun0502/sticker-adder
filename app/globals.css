@@ -72,13 +72,7 @@ body {
 }
 
 .jt-logo-light {
-  display: var(--logo-light-display);
-  height: 24px;
-  width: auto;
-}
-
-.jt-logo-dark {
-  display: var(--logo-dark-display);
+  display: block;
   height: 24px;
   width: auto;
 }
