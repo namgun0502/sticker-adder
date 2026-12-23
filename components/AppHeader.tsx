@@ -20,6 +20,8 @@ interface AppHeaderProps {
   onToggleTheme: () => void;
   /** Supabase 데이터베이스 연결 상태 */
   dbStatus: DbSyncStatus;
+  /** 연결 실패 시 상세 안내 */
+  dbErrorDetail?: string;
   /** 수동 새로고침 버튼 클릭 시 실행 */
   onRefreshDb?: () => void;
 }
@@ -37,6 +39,7 @@ export function AppHeader({
   theme,
   onToggleTheme,
   dbStatus,
+  dbErrorDetail,
   onRefreshDb,
 }: AppHeaderProps) {
   return (
@@ -78,7 +81,7 @@ export function AppHeader({
                   ? "Supabase 클라우드 DB와 실시간 동기화 중입니다."
                   : dbStatus === "checking"
                     ? "Supabase DB 연결을 확인하는 중입니다."
-                    : "현재 이 브라우저에만 저장 중입니다. (SQL 테이블 미생성 또는 오프라인)"
+                    : dbErrorDetail || "현재 이 브라우저에만 저장 중입니다."
               }
             >
               {dbStatus === "connected"

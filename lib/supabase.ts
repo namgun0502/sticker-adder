@@ -8,28 +8,43 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { MeasurementRecord, StickerProduct } from "./types";
 
-const RAW_SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
-// 끝부분에 /rest/v1/ 이 붙어 있어도 자동으로 기본 프로젝트 주소로 정리합니다.
-const SUPABASE_URL = RAW_SUPABASE_URL.replace(/\/rest\/v1\/?$/i, "").replace(
-  /\/+$/,
-  ""
-);
-const SUPABASE_ANON_KEY = (
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""
-).trim();
+const RAW_ENV_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
+const RAW_ENV_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "").trim();
 
+let runtimeUrl = RAW_ENV_URL;
+let runtimeKey = RAW_ENV_KEY;
 let cachedClient: SupabaseClient | null = null;
+
+function normalizeSupabaseUrl(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\/rest\/v1\/?$/i, "")
+    .replace(/\/+$/, "");
+}
+
+/** 서버에서 전달받은 런타임 환경변수를 클라이언트에 등록 */
+export function setRuntimeSupabaseConfig(url?: string, key?: string): void {
+  const cleanUrl = normalizeSupabaseUrl(url || RAW_ENV_URL);
+  const cleanKey = (key || RAW_ENV_KEY).trim();
+  if (cleanUrl !== runtimeUrl || cleanKey !== runtimeKey) {
+    runtimeUrl = cleanUrl;
+    runtimeKey = cleanKey;
+    cachedClient = null;
+  }
+}
 
 /** 환경변수가 정상 설정되어 있는지 확인 */
 export function isSupabaseConfigured(): boolean {
-  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+  return Boolean(normalizeSupabaseUrl(runtimeUrl) && runtimeKey.trim());
 }
 
 /** Supabase 클라이언트 인스턴스 반환 (설정 누락 시 null) */
 export function getSupabaseClient(): SupabaseClient | null {
-  if (!isSupabaseConfigured()) return null;
+  const cleanUrl = normalizeSupabaseUrl(runtimeUrl);
+  const cleanKey = runtimeKey.trim();
+  if (!cleanUrl || !cleanKey) return null;
   if (!cachedClient) {
-    cachedClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    cachedClient = createClient(cleanUrl, cleanKey);
   }
   return cachedClient;
 }
