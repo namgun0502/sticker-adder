@@ -98,6 +98,42 @@ export function CalculatorPanel({
     [products, selectedProductId]
   );
 
+  // 등록된 새 롤 바깥 지름을 넘지 않도록 현재 측정 방식에 맞는 최대 입력 가능값 계산
+  const maxMeasuredMm = useMemo(() => {
+    const newDia = Number(newRollDiameter);
+    const coreDia = Number(coreDiameter);
+    if (!Number.isFinite(newDia) || newDia <= 0) return undefined;
+    if (measureMode === "outerDiameter") {
+      return newDia;
+    }
+    if (Number.isFinite(coreDia) && coreDia > 0 && newDia > coreDia) {
+      return Math.floor(((newDia - coreDia) / 2) * 10) / 10;
+    }
+    return undefined;
+  }, [newRollDiameter, coreDiameter, measureMode]);
+
+  // 측정값 입력 시 새 롤 기준 최대치를 넘지 않도록 자동 제한
+  const handleMeasuredValueInput = (rawValue: string) => {
+    if (rawValue === "") {
+      onMeasuredValueChange("");
+      return;
+    }
+    const parsed = Number(rawValue);
+    if (!Number.isFinite(parsed)) {
+      onMeasuredValueChange(rawValue);
+      return;
+    }
+    if (parsed < 0) {
+      onMeasuredValueChange("0");
+      return;
+    }
+    if (maxMeasuredMm !== undefined && parsed > maxMeasuredMm) {
+      onMeasuredValueChange(String(maxMeasuredMm));
+      return;
+    }
+    onMeasuredValueChange(rawValue);
+  };
+
   // 실시간 계산 실행
   const result = useMemo(() => {
     return calculateRemainingRoll({
@@ -500,10 +536,11 @@ export function CalculatorPanel({
               inputMode="decimal"
               step="0.1"
               min="0"
+              max={maxMeasuredMm}
               className="jt-input jt-input-num"
               style={{ fontSize: "var(--fs-lg)", fontWeight: 700, minHeight: "48px" }}
               value={measuredValue}
-              onChange={(e) => onMeasuredValueChange(e.target.value)}
+              onChange={(e) => handleMeasuredValueInput(e.target.value)}
               placeholder={
                 measureMode === "outerDiameter"
                   ? "남은 롤의 전체 바깥 지름을 입력하세요 (예: 145)"
@@ -514,8 +551,12 @@ export function CalculatorPanel({
           </div>
           <span className="jt-label-hint">
             {measureMode === "outerDiameter"
-              ? "롤 전체의 바깥쪽 끝에서 반대쪽 끝까지 지름을 잰 값입니다."
-              : "가운데 종이 심을 빼고, 한쪽 면에 감겨 있는 스티커 층의 두께만 잰 값입니다."}
+              ? `롤 전체의 바깥쪽 끝에서 반대쪽 끝까지 지름을 잰 값입니다.${
+                  maxMeasuredMm !== undefined ? ` (최대 ${maxMeasuredMm}mm)` : ""
+                }`
+              : `가운데 종이 심을 빼고, 한쪽 면에 감겨 있는 스티커 층의 두께만 잰 값입니다.${
+                  maxMeasuredMm !== undefined ? ` (최대 ${maxMeasuredMm}mm)` : ""
+                }`}
           </span>
         </div>
 
@@ -529,7 +570,10 @@ export function CalculatorPanel({
                 className="jt-chip jt-num"
                 onClick={() => {
                   const base = Number(measuredValue) || 0;
-                  const next = Math.max(0, Math.round((base + delta) * 10) / 10);
+                  let next = Math.max(0, Math.round((base + delta) * 10) / 10);
+                  if (maxMeasuredMm !== undefined) {
+                    next = Math.min(maxMeasuredMm, next);
+                  }
                   onMeasuredValueChange(String(next));
                 }}
               >

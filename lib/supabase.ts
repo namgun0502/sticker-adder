@@ -8,8 +8,15 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { MeasurementRecord, StickerProduct } from "./types";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+const RAW_SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
+// 끝부분에 /rest/v1/ 이 붙어 있어도 자동으로 기본 프로젝트 주소로 정리합니다.
+const SUPABASE_URL = RAW_SUPABASE_URL.replace(/\/rest\/v1\/?$/i, "").replace(
+  /\/+$/,
+  ""
+);
+const SUPABASE_ANON_KEY = (
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""
+).trim();
 
 let cachedClient: SupabaseClient | null = null;
 

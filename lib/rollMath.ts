@@ -178,6 +178,12 @@ export function calculateRemainingRoll(
     );
   }
 
+  if (currentOuterDiameterMm > newRollDiameterMm) {
+    return makeError(
+      `현재 측정된 지름(${formatNumber(currentOuterDiameterMm, 1)}mm)은 등록된 새 롤 바깥 지름(${formatNumber(newRollDiameterMm, 1)}mm)보다 클 수 없습니다.`
+    );
+  }
+
   // 3) 핵심 계산: 가운데 빈 공간을 제외한 도넛 단면적 비교
   const newStickerAreaMm2 = calculateAnnulusAreaMm2(
     newRollDiameterMm,
@@ -221,12 +227,9 @@ export function calculateRemainingRoll(
   );
   const naiveDifferenceQty = naiveDiameterQuantity - remainingQuantity;
 
-  // 7) 주의 안내 (새 롤 기준보다 살짝 크게 측정된 경우 등)
+  // 7) 주의 안내 (잔량이 5% 이하일 때 교체 알림)
   let warningMessage: string | undefined;
-  if (currentOuterDiameterMm > newRollDiameterMm) {
-    warningMessage =
-      "측정된 지름이 새 롤 기준 지름보다 큽니다. 롤이 느슨하게 감겼거나 새 롤 기준값이 다를 수 있으니 확인해 주세요.";
-  } else if (remainingPercent <= 5) {
+  if (remainingPercent <= 5) {
     warningMessage =
       "잔량이 5% 이하로 매우 적습니다. 곧 롤 교체가 필요할 수 있습니다.";
   }

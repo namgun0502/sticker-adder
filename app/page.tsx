@@ -102,8 +102,19 @@ export default function HomePage() {
       setLabelLength(String(found.labelLengthMm));
       setLabelGap(String(found.labelGapMm));
       setAcrossCount(String(found.acrossCount));
+
+      // 기존 입력된 측정값이 새로 선택한 제품의 새 롤 기준보다 크면 상한선으로 자동 조정
+      setMeasuredValue((prev) => {
+        const currentNum = Number(prev);
+        if (!Number.isFinite(currentNum)) return prev;
+        const maxVal =
+          measureMode === "outerDiameter"
+            ? found.newRollDiameterMm
+            : Math.floor(((found.newRollDiameterMm - found.coreOuterDiameterMm) / 2) * 10) / 10;
+        return currentNum > maxVal ? String(maxVal) : prev;
+      });
     },
-    [products]
+    [products, measureMode]
   );
 
   /** Supabase 클라우드 DB에서 최신 제품과 이력을 불러오는 함수 */
