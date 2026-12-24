@@ -411,14 +411,14 @@ export function ProductManager({
                         </button>
                         <button
                           type="button"
-                          className="jt-btn jt-btn-default jt-btn-sm"
+                          className="jt-btn jt-btn-edit jt-btn-sm"
                           onClick={() => openEditModal(prod)}
                         >
                           수정
                         </button>
                         <button
                           type="button"
-                          className="jt-btn jt-btn-default jt-btn-sm"
+                          className="jt-btn jt-btn-duplicate jt-btn-sm"
                           onClick={() => handleDuplicate(prod)}
                         >
                           복제
@@ -427,7 +427,7 @@ export function ProductManager({
                           <>
                             <button
                               type="button"
-                              className="jt-btn jt-btn-danger jt-btn-sm"
+                              className="jt-btn jt-btn-danger-solid jt-btn-sm"
                               onClick={() => handleDelete(prod.id)}
                             >
                               삭제 확인
@@ -443,7 +443,7 @@ export function ProductManager({
                         ) : (
                           <button
                             type="button"
-                            className="jt-btn jt-btn-default jt-btn-sm"
+                            className="jt-btn jt-btn-danger jt-btn-sm"
                             onClick={() => setConfirmDeleteId(prod.id)}
                           >
                             삭제

@@ -13,11 +13,14 @@ import type {
   StickerProduct,
 } from "@/lib/types";
 import { createId } from "@/lib/storage";
+import { ProductSidebar } from "./ProductSidebar";
 import { RollCrossSection, type RollHighlightPart } from "./RollCrossSection";
 
 interface CalculatorPanelProps {
   /** 등록된 제품 목록 */
   products: StickerProduct[];
+  /** 제품 목록 변경(등록/수정/복제/삭제) 콜백 */
+  onChangeProducts: (nextProducts: StickerProduct[]) => void;
   /** 현재 선택된 제품 ID (직접 입력 시 "") */
   selectedProductId: string;
   /** 제품 선택 변경 핸들러 */
@@ -51,18 +54,20 @@ interface CalculatorPanelProps {
   onRoundingModeChange: (mode: RoundingMode) => void;
   /** 측정 이력 저장 콜백 */
   onSaveRecord: (record: MeasurementRecord) => void;
-  /** 제품 관리 탭으로 이동 (현재 입력값 기반 제품 등록 등) */
-  onGoProducts: () => void;
+  /** 안내 토스트 출력 */
+  onNotify: (message: string) => void;
 }
 
 /**
  * 잔량 계산기 메인 화면 (components/CalculatorPanel.tsx)
  *
- * - 방법 A: 새 롤 기준에서 가운데 빈 공간(지관)을 제외한 도넛 단면적 비례로 계산합니다.
- * - 제품별 스티커 길이(피치)와 열 수를 반영해 남은 총 길이(m)와 참고용 1겹 두께(µm)도 함께 보여줍니다.
+ * - 좌측: 간소화된 제품 목록 사이드바 (클릭 시 즉시 측정, 등록/수정/복제/삭제 지원)
+ * - 가운데: 평소에는 선택된 제품 요약 + 남은 롤 측정값만 표시, '수정' 클릭 시 상세 기준 입력칸 펼침
+ * - 우측: 실시간 도넛 단면도(호버 시 지름 치수선 표시) 및 예상 남은 수량 결과
  */
 export function CalculatorPanel({
   products,
+  onChangeProducts,
   selectedProductId,
   onSelectProduct,
   newRollDiameter,
@@ -84,7 +89,7 @@ export function CalculatorPanel({
   roundingMode,
   onRoundingModeChange,
   onSaveRecord,
-  onGoProducts,
+  onNotify,
 }: CalculatorPanelProps) {
   // 지관 안쪽 구멍 + 종이 심 두께로 외경을 계산해 주는 보조 도구 열림 상태
   const [showCoreHelper, setShowCoreHelper] = useState(false);
@@ -96,10 +101,120 @@ export function CalculatorPanel({
   const [highlightedPart, setHighlightedPart] =
     useState<RollHighlightPart>("none");
 
+  // 제품 기준 수정 모드 여부 (평소에는 false로 깔끔하게 측정값만 입력)
+  const [isEditingSpec, setIsEditingSpec] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editCode, setEditCode] = useState("");
+  const [editError, setEditError] = useState("");
+
   const selectedProduct = useMemo(
     () => products.find((p) => p.id === selectedProductId) ?? null,
     [products, selectedProductId]
   );
+
+  // 좌측 목록에서 제품을 새로 클릭하면 수정 모드를 닫고 측정 전용 화면으로 전환
+  const handleSelectFromList = (productId: string) => {
+    setIsEditingSpec(false);
+    setEditError("");
+    setShowCoreHelper(false);
+    onSelectProduct(productId);
+  };
+
+  // 제품 기준 수정 모드 열기 (세 번째 사진처럼 상세 입력칸 펼침)
+  const handleOpenEditSpec = (productId?: string) => {
+    const targetId = productId ?? selectedProductId;
+    if (productId && productId !== selectedProductId) {
+      onSelectProduct(productId);
+    }
+    const target = products.find((p) => p.id === targetId);
+    if (!target) return;
+    setEditName(target.name);
+    setEditCode(target.code);
+    setEditError("");
+    setIsEditingSpec(true);
+  };
+
+  // 수정 취소 시 원래 제품 값으로 복원하고 접기
+  const handleCancelEditSpec = () => {
+    setIsEditingSpec(false);
+    setEditError("");
+    setShowCoreHelper(false);
+    if (selectedProduct) {
+      onSelectProduct(selectedProduct.id);
+    }
+  };
+
+  // 수정된 제품 기준을 검증 후 저장(Supabase 자동 동기화 포함)
+  const handleSaveEditSpec = () => {
+    if (!selectedProduct) return;
+    const trimmedName = editName.trim();
+    const trimmedCode = editCode.trim();
+    const dNew = Number(newRollDiameter);
+    const dCore = Number(coreDiameter);
+    const qty = Number(newRollQuantity);
+    const len = Number(labelLength) || 0;
+    const gap = Number(labelGap) || 0;
+    const across = Math.max(1, Math.floor(Number(acrossCount) || 1));
+
+    if (!trimmedName) {
+      setEditError("제품명을 입력해 주세요.");
+      return;
+    }
+    if (
+      products.some(
+        (p) =>
+          p.id !== selectedProduct.id &&
+          p.name.trim().toLowerCase() === trimmedName.toLowerCase()
+      )
+    ) {
+      setEditError(`이미 등록된 제품명("${trimmedName}")입니다.`);
+      return;
+    }
+    if (
+      trimmedCode &&
+      products.some(
+        (p) =>
+          p.id !== selectedProduct.id &&
+          p.code.trim().toLowerCase() === trimmedCode.toLowerCase()
+      )
+    ) {
+      setEditError(`이미 사용 중인 품목코드("${trimmedCode}")입니다.`);
+      return;
+    }
+    if (!Number.isFinite(dCore) || dCore <= 0) {
+      setEditError("가운데 빈 공간(지관) 바깥 지름을 0보다 크게 입력해 주세요.");
+      return;
+    }
+    if (!Number.isFinite(dNew) || dNew <= dCore) {
+      setEditError("새 롤 바깥 지름은 지관 지름보다 커야 합니다.");
+      return;
+    }
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setEditError("새 롤 총 수량을 1장 이상 입력해 주세요.");
+      return;
+    }
+
+    const updated: StickerProduct = {
+      ...selectedProduct,
+      name: trimmedName,
+      code: trimmedCode,
+      newRollDiameterMm: dNew,
+      coreOuterDiameterMm: dCore,
+      newRollQuantity: qty,
+      labelLengthMm: len,
+      labelGapMm: gap,
+      acrossCount: across,
+      updatedAt: new Date().toISOString(),
+    };
+
+    onChangeProducts(
+      products.map((p) => (p.id === selectedProduct.id ? updated : p))
+    );
+    setIsEditingSpec(false);
+    setEditError("");
+    setShowCoreHelper(false);
+    onNotify(`"${trimmedName}" 기준 정보를 저장했습니다.`);
+  };
 
   // 등록된 새 롤 바깥 지름을 넘지 않도록 현재 측정 방식에 맞는 최대 입력 가능값 계산
   const maxMeasuredMm = useMemo(() => {
@@ -166,7 +281,12 @@ export function CalculatorPanel({
   const handleApplyCoreHelper = () => {
     const inner = Number(coreInnerInput);
     const wall = Number(coreWallInput);
-    if (Number.isFinite(inner) && Number.isFinite(wall) && inner > 0 && wall >= 0) {
+    if (
+      Number.isFinite(inner) &&
+      Number.isFinite(wall) &&
+      inner > 0 &&
+      wall >= 0
+    ) {
       const outer = Math.round((inner + wall * 2) * 10) / 10;
       onCoreDiameterChange(String(outer));
       setShowCoreHelper(false);
@@ -200,313 +320,423 @@ export function CalculatorPanel({
     setRecordMemo("");
   };
 
+  // 상세 기준 입력칸을 보여줄지 여부 ('직접 입력'이거나 '수정' 버튼을 눌렀을 때만 펼침)
+  const showDetailFields = !selectedProduct || isEditingSpec;
+
   return (
     <div className="jt-calc-grid">
-      {/* 좌측: 제품 선택 및 측정값 입력 영역 */}
-      <section className="jt-card" aria-label="롤 규격 및 측정값 입력">
+      {/* 좌측: 간소화된 제품 목록 사이드바 */}
+      <ProductSidebar
+        products={products}
+        selectedProductId={selectedProductId}
+        onSelectProduct={handleSelectFromList}
+        onEditProduct={(id) => handleOpenEditSpec(id)}
+        onChangeProducts={onChangeProducts}
+        onNotify={onNotify}
+      />
+
+      {/* 가운데: 제품 기준(평소엔 요약, 수정 클릭 시 펼침) + 남은 롤 측정값 입력 */}
+      <section className="jt-card" aria-label="제품 기준 및 측정값 입력">
         <div className="jt-card-header">
           <div>
             <h2 className="jt-card-title">1. 제품 기준 및 측정값 입력</h2>
             <p className="jt-card-desc">
-              제품을 선택하면 등록된 새 롤 규격(길이·지관·수량)이 자동으로 채워집니다.
+              {selectedProduct && !isEditingSpec
+                ? "선택한 제품의 기준이 적용되었습니다. 남은 롤만 재서 입력하세요."
+                : "새 롤 기준(지름·지관·수량)과 남은 롤 측정값을 입력하세요."}
             </p>
           </div>
-          <button
-            type="button"
-            className="jt-btn jt-btn-default jt-btn-sm"
-            onClick={onGoProducts}
-          >
-            제품 목록 편집
-          </button>
+
+          {selectedProduct && !isEditingSpec && (
+            <button
+              type="button"
+              className="jt-btn jt-btn-edit jt-btn-sm"
+              onClick={() => handleOpenEditSpec(selectedProduct.id)}
+            >
+              기준 수정
+            </button>
+          )}
         </div>
 
-        {/* 제품 선택 드롭다운 */}
-        <div className="jt-field" style={{ marginBottom: "20px" }}>
-          <label htmlFor="product-select" className="jt-label">
-            <span>등록된 제품 불러오기</span>
-            <span className="jt-label-hint">
-              {products.length}개 등록됨
-            </span>
-          </label>
-          <select
-            id="product-select"
-            className="jt-select"
-            value={selectedProductId}
-            onChange={(e) => onSelectProduct(e.target.value)}
-          >
-            <option value="">직접 입력 (제품 선택 안 함)</option>
-            {products.map((prod) => (
-              <option key={prod.id} value={prod.id}>
-                {prod.code ? `[${prod.code}] ` : ""}
-                {prod.name} (새 롤 {prod.newRollDiameterMm}mm / {formatNumber(prod.newRollQuantity)}장)
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* 선택된 제품 스펙 요약 배지 */}
-        {selectedProduct && (
+        {/* 평소(제품 선택 + 수정 모드 아님): 깔끔한 요약 카드만 표시 */}
+        {selectedProduct && !isEditingSpec && (
           <div
-            className="jt-alert jt-alert-info"
             style={{
+              padding: "14px 16px",
+              borderRadius: "var(--r-md)",
+              backgroundColor: "var(--color-bg-layout)",
+              border: "1px solid var(--color-border)",
               marginBottom: "20px",
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "8px 16px",
-              alignItems: "center",
             }}
           >
-            <strong>{selectedProduct.name}</strong>
-            <span className="jt-num" style={{ fontSize: "var(--fs-xs)" }}>
-              스티커 길이 {selectedProduct.labelLengthMm}mm + 간격{" "}
-              {selectedProduct.labelGapMm}mm = 피치{" "}
-              {selectedProduct.labelLengthMm + selectedProduct.labelGapMm}mm
-            </span>
-            {selectedProduct.acrossCount > 1 && (
-              <span className="jt-tag jt-tag-accent">
-                {selectedProduct.acrossCount}열
-              </span>
-            )}
-            {selectedProduct.noteThicknessUm ? (
-              <span className="jt-tag">
-                메모 두께 {selectedProduct.noteThicknessUm}µm
-              </span>
-            ) : null}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "8px",
+                flexWrap: "wrap",
+              }}
+            >
+              <strong style={{ fontSize: "var(--fs-base)" }}>
+                {selectedProduct.name}
+              </strong>
+              {selectedProduct.code && (
+                <span className="jt-tag jt-tag-accent jt-num">
+                  {selectedProduct.code}
+                </span>
+              )}
+            </div>
+
+            <div
+              className="jt-num"
+              style={{
+                marginTop: "10px",
+                display: "grid",
+                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                gap: "8px",
+                fontSize: "var(--fs-xs)",
+              }}
+            >
+              <div>
+                <div style={{ color: "var(--color-text-secondary)" }}>
+                  새 롤 지름
+                </div>
+                <div style={{ fontWeight: 700, fontSize: "var(--fs-sm)" }}>
+                  {selectedProduct.newRollDiameterMm} mm
+                </div>
+              </div>
+              <div>
+                <div style={{ color: "var(--color-text-secondary)" }}>
+                  지관(빈 공간)
+                </div>
+                <div style={{ fontWeight: 700, fontSize: "var(--fs-sm)" }}>
+                  {selectedProduct.coreOuterDiameterMm} mm
+                </div>
+              </div>
+              <div>
+                <div style={{ color: "var(--color-text-secondary)" }}>
+                  새 롤 수량
+                </div>
+                <div style={{ fontWeight: 700, fontSize: "var(--fs-sm)" }}>
+                  {formatNumber(selectedProduct.newRollQuantity)} 장
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
-        {/* 새 롤 & 가운데 빈 공간(지관) 기준값 */}
-        <div className="jt-form-grid">
-          <div
-            className="jt-field"
-            onMouseEnter={() => setHighlightedPart("newOuter")}
-            onMouseLeave={() => setHighlightedPart("none")}
-            onFocus={() => setHighlightedPart("newOuter")}
-            onBlur={() => setHighlightedPart("none")}
-          >
-            <label htmlFor="new-roll-diameter" className="jt-label">
-              <span>
-                새 롤 바깥 지름<span className="jt-label-req">*</span>
-              </span>
-            </label>
-            <div className="jt-input-wrap">
-              <input
-                id="new-roll-diameter"
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                min="1"
-                className="jt-input jt-input-num"
-                value={newRollDiameter}
-                onChange={(e) => onNewRollDiameterChange(e.target.value)}
-                placeholder="예: 210"
-              />
-              <span className="jt-input-unit">mm</span>
-            </div>
-          </div>
-
-          <div className="jt-field">
-            <label htmlFor="new-roll-qty" className="jt-label">
-              <span>
-                새 롤 총 수량<span className="jt-label-req">*</span>
-              </span>
-            </label>
-            <div className="jt-input-wrap">
-              <input
-                id="new-roll-qty"
-                type="number"
-                inputMode="numeric"
-                step="1"
-                min="1"
-                className="jt-input jt-input-num"
-                value={newRollQuantity}
-                onChange={(e) => onNewRollQuantityChange(e.target.value)}
-                placeholder="예: 1000"
-              />
-              <span className="jt-input-unit">장</span>
-            </div>
-          </div>
-
-          {/* 가운데 빈 공간(지관) 외경 */}
-          <div
-            className="jt-field jt-field-full"
-            onMouseEnter={() => setHighlightedPart("coreOuter")}
-            onMouseLeave={() => setHighlightedPart("none")}
-            onFocus={() => setHighlightedPart("coreOuter")}
-            onBlur={() => setHighlightedPart("none")}
-          >
-            <label htmlFor="core-diameter" className="jt-label">
-              <span>
-                가운데 빈 공간(지관) 바깥 지름<span className="jt-label-req">*</span>
-              </span>
-              <button
-                type="button"
-                className="jt-btn jt-btn-default jt-btn-sm"
-                onClick={() => setShowCoreHelper((prev) => !prev)}
+        {/* 수정 버튼 클릭 시 또는 직접 입력 시: 세 번째 사진처럼 상세 기준 입력칸 펼침 */}
+        {showDetailFields && (
+          <div style={{ marginBottom: "24px" }}>
+            {editError && (
+              <div
+                className="jt-alert jt-alert-error"
+                style={{ marginBottom: "14px" }}
+                role="alert"
               >
-                {showCoreHelper ? "보조 계산 닫기" : "안쪽 구멍 + 두께로 계산"}
-              </button>
-            </label>
-            <div className="jt-input-wrap">
-              <input
-                id="core-diameter"
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                min="1"
-                className="jt-input jt-input-num"
-                value={coreDiameter}
-                onChange={(e) => onCoreDiameterChange(e.target.value)}
-                placeholder="예: 82 (종이 심 두께 포함 바깥 지름)"
-              />
-              <span className="jt-input-unit">mm</span>
+                {editError}
+              </div>
+            )}
+
+            <div className="jt-form-grid">
+              {isEditingSpec && selectedProduct && (
+                <>
+                  <div className="jt-field">
+                    <label htmlFor="edit-prod-name" className="jt-label">
+                      <span>
+                        제품명<span className="jt-label-req">*</span>
+                      </span>
+                    </label>
+                    <input
+                      id="edit-prod-name"
+                      type="text"
+                      className="jt-input"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="jt-field">
+                    <label htmlFor="edit-prod-code" className="jt-label">
+                      <span>품목코드 (선택)</span>
+                    </label>
+                    <input
+                      id="edit-prod-code"
+                      type="text"
+                      className="jt-input jt-num"
+                      value={editCode}
+                      onChange={(e) => setEditCode(e.target.value)}
+                    />
+                  </div>
+                </>
+              )}
+
+              <div
+                className="jt-field"
+                onMouseEnter={() => setHighlightedPart("newOuter")}
+                onMouseLeave={() => setHighlightedPart("none")}
+                onFocus={() => setHighlightedPart("newOuter")}
+                onBlur={() => setHighlightedPart("none")}
+              >
+                <label htmlFor="new-roll-diameter" className="jt-label">
+                  <span>
+                    새 롤 바깥 지름<span className="jt-label-req">*</span>
+                  </span>
+                </label>
+                <div className="jt-input-wrap">
+                  <input
+                    id="new-roll-diameter"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.1"
+                    min="1"
+                    className="jt-input jt-input-num"
+                    value={newRollDiameter}
+                    onChange={(e) => onNewRollDiameterChange(e.target.value)}
+                    placeholder="예: 210"
+                  />
+                  <span className="jt-input-unit">mm</span>
+                </div>
+              </div>
+
+              <div className="jt-field">
+                <label htmlFor="new-roll-qty" className="jt-label">
+                  <span>
+                    새 롤 총 수량<span className="jt-label-req">*</span>
+                  </span>
+                </label>
+                <div className="jt-input-wrap">
+                  <input
+                    id="new-roll-qty"
+                    type="number"
+                    inputMode="numeric"
+                    step="1"
+                    min="1"
+                    className="jt-input jt-input-num"
+                    value={newRollQuantity}
+                    onChange={(e) => onNewRollQuantityChange(e.target.value)}
+                    placeholder="예: 1000"
+                  />
+                  <span className="jt-input-unit">장</span>
+                </div>
+              </div>
+
+              {/* 가운데 빈 공간(지관) 외경 */}
+              <div
+                className="jt-field jt-field-full"
+                onMouseEnter={() => setHighlightedPart("coreOuter")}
+                onMouseLeave={() => setHighlightedPart("none")}
+                onFocus={() => setHighlightedPart("coreOuter")}
+                onBlur={() => setHighlightedPart("none")}
+              >
+                <label htmlFor="core-diameter" className="jt-label">
+                  <span>
+                    가운데 빈 공간(지관) 바깥 지름
+                    <span className="jt-label-req">*</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="jt-btn jt-btn-default jt-btn-sm"
+                    onClick={() => setShowCoreHelper((prev) => !prev)}
+                  >
+                    {showCoreHelper ? "보조 계산 닫기" : "안쪽 구멍 + 두께로 계산"}
+                  </button>
+                </label>
+                <div className="jt-input-wrap">
+                  <input
+                    id="core-diameter"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.1"
+                    min="1"
+                    className="jt-input jt-input-num"
+                    value={coreDiameter}
+                    onChange={(e) => onCoreDiameterChange(e.target.value)}
+                    placeholder="예: 82 (종이 심 두께 포함 바깥 지름)"
+                  />
+                  <span className="jt-input-unit">mm</span>
+                </div>
+
+                {/* 지관 규격 프리셋 칩 */}
+                <div className="jt-chip-row">
+                  {CORE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      className="jt-chip"
+                      aria-pressed={Number(coreDiameter) === preset.value}
+                      onClick={() => onCoreDiameterChange(String(preset.value))}
+                      title={preset.desc}
+                    >
+                      {preset.label} ({preset.value}mm)
+                    </button>
+                  ))}
+                </div>
+
+                {/* 지관 내경 + 종이 심 두께 보조 계산기 */}
+                {showCoreHelper && (
+                  <div
+                    style={{
+                      marginTop: "8px",
+                      padding: "12px",
+                      borderRadius: "var(--r-md)",
+                      backgroundColor: "var(--color-bg-layout)",
+                      border: "1px solid var(--color-border)",
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr auto",
+                      gap: "8px",
+                      alignItems: "end",
+                    }}
+                  >
+                    <div className="jt-field">
+                      <label
+                        className="jt-label"
+                        style={{ fontSize: "var(--fs-xs)" }}
+                      >
+                        안쪽 구멍 지름
+                      </label>
+                      <div className="jt-input-wrap">
+                        <input
+                          type="number"
+                          step="0.1"
+                          className="jt-input jt-input-num"
+                          value={coreInnerInput}
+                          onChange={(e) => setCoreInnerInput(e.target.value)}
+                        />
+                        <span className="jt-input-unit">mm</span>
+                      </div>
+                    </div>
+                    <div className="jt-field">
+                      <label
+                        className="jt-label"
+                        style={{ fontSize: "var(--fs-xs)" }}
+                      >
+                        종이 심 한쪽 두께
+                      </label>
+                      <div className="jt-input-wrap">
+                        <input
+                          type="number"
+                          step="0.1"
+                          className="jt-input jt-input-num"
+                          value={coreWallInput}
+                          onChange={(e) => setCoreWallInput(e.target.value)}
+                        />
+                        <span className="jt-input-unit">mm</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="jt-btn jt-btn-primary"
+                      onClick={handleApplyCoreHelper}
+                    >
+                      적용
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* 제품별 스티커 길이 · 간격 · 열 수 */}
+              <div className="jt-field">
+                <label htmlFor="label-length" className="jt-label">
+                  <span>스티커 1장 길이</span>
+                  <span className="jt-label-hint">길이 계산용</span>
+                </label>
+                <div className="jt-input-wrap">
+                  <input
+                    id="label-length"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.1"
+                    min="0"
+                    className="jt-input jt-input-num"
+                    value={labelLength}
+                    onChange={(e) => onLabelLengthChange(e.target.value)}
+                    placeholder="예: 80"
+                  />
+                  <span className="jt-input-unit">mm</span>
+                </div>
+              </div>
+
+              <div className="jt-field">
+                <label htmlFor="label-gap" className="jt-label">
+                  <span>스티커 사이 간격(갭)</span>
+                </label>
+                <div className="jt-input-wrap">
+                  <input
+                    id="label-gap"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.1"
+                    min="0"
+                    className="jt-input jt-input-num"
+                    value={labelGap}
+                    onChange={(e) => onLabelGapChange(e.target.value)}
+                    placeholder="예: 3"
+                  />
+                  <span className="jt-input-unit">mm</span>
+                </div>
+              </div>
+
+              <div className="jt-field jt-field-full">
+                <label htmlFor="across-count" className="jt-label">
+                  <span>한 줄 열 수 (나란히 감긴 개수)</span>
+                  <span className="jt-label-hint">보통 1열</span>
+                </label>
+                <div className="jt-input-wrap">
+                  <input
+                    id="across-count"
+                    type="number"
+                    inputMode="numeric"
+                    step="1"
+                    min="1"
+                    className="jt-input jt-input-num"
+                    value={acrossCount}
+                    onChange={(e) => onAcrossCountChange(e.target.value)}
+                    placeholder="1"
+                  />
+                  <span className="jt-input-unit">열</span>
+                </div>
+              </div>
             </div>
 
-            {/* 지관 규격 프리셋 칩 */}
-            <div className="jt-chip-row">
-              {CORE_PRESETS.map((preset) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  className="jt-chip"
-                  aria-pressed={Number(coreDiameter) === preset.value}
-                  onClick={() => onCoreDiameterChange(String(preset.value))}
-                  title={preset.desc}
-                >
-                  {preset.label} ({preset.value}mm)
-                </button>
-              ))}
-            </div>
-
-            {/* 지관 내경 + 종이 심 두께 보조 계산기 */}
-            {showCoreHelper && (
+            {isEditingSpec && selectedProduct && (
               <div
                 style={{
-                  marginTop: "8px",
-                  padding: "12px",
-                  borderRadius: "var(--r-md)",
-                  backgroundColor: "var(--color-bg-layout)",
-                  border: "1px solid var(--color-border)",
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr auto",
+                  marginTop: "14px",
+                  display: "flex",
+                  justifyContent: "flex-end",
                   gap: "8px",
-                  alignItems: "end",
                 }}
               >
-                <div className="jt-field">
-                  <label className="jt-label" style={{ fontSize: "var(--fs-xs)" }}>
-                    안쪽 구멍 지름
-                  </label>
-                  <div className="jt-input-wrap">
-                    <input
-                      type="number"
-                      step="0.1"
-                      className="jt-input jt-input-num"
-                      value={coreInnerInput}
-                      onChange={(e) => setCoreInnerInput(e.target.value)}
-                    />
-                    <span className="jt-input-unit">mm</span>
-                  </div>
-                </div>
-                <div className="jt-field">
-                  <label className="jt-label" style={{ fontSize: "var(--fs-xs)" }}>
-                    종이 심 한쪽 두께
-                  </label>
-                  <div className="jt-input-wrap">
-                    <input
-                      type="number"
-                      step="0.1"
-                      className="jt-input jt-input-num"
-                      value={coreWallInput}
-                      onChange={(e) => setCoreWallInput(e.target.value)}
-                    />
-                    <span className="jt-input-unit">mm</span>
-                  </div>
-                </div>
                 <button
                   type="button"
-                  className="jt-btn jt-btn-primary"
-                  onClick={handleApplyCoreHelper}
+                  className="jt-btn jt-btn-default jt-btn-sm"
+                  onClick={handleCancelEditSpec}
                 >
-                  적용
+                  취소
+                </button>
+                <button
+                  type="button"
+                  className="jt-btn jt-btn-primary jt-btn-sm"
+                  onClick={handleSaveEditSpec}
+                >
+                  수정 저장
                 </button>
               </div>
             )}
+
+            <hr
+              style={{
+                border: "none",
+                borderTop: "1px solid var(--color-split)",
+                margin: "20px 0 0",
+              }}
+            />
           </div>
+        )}
 
-          {/* 제품별 스티커 길이 · 간격 · 열 수 */}
-          <div className="jt-field">
-            <label htmlFor="label-length" className="jt-label">
-              <span>스티커 1장 길이</span>
-              <span className="jt-label-hint">길이 계산용</span>
-            </label>
-            <div className="jt-input-wrap">
-              <input
-                id="label-length"
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                min="0"
-                className="jt-input jt-input-num"
-                value={labelLength}
-                onChange={(e) => onLabelLengthChange(e.target.value)}
-                placeholder="예: 80"
-              />
-              <span className="jt-input-unit">mm</span>
-            </div>
-          </div>
-
-          <div className="jt-field">
-            <label htmlFor="label-gap" className="jt-label">
-              <span>스티커 사이 간격(갭)</span>
-            </label>
-            <div className="jt-input-wrap">
-              <input
-                id="label-gap"
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                min="0"
-                className="jt-input jt-input-num"
-                value={labelGap}
-                onChange={(e) => onLabelGapChange(e.target.value)}
-                placeholder="예: 3"
-              />
-              <span className="jt-input-unit">mm</span>
-            </div>
-          </div>
-
-          <div className="jt-field jt-field-full">
-            <label htmlFor="across-count" className="jt-label">
-              <span>한 줄 열 수 (나란히 감긴 개수)</span>
-              <span className="jt-label-hint">보통 1열</span>
-            </label>
-            <div className="jt-input-wrap">
-              <input
-                id="across-count"
-                type="number"
-                inputMode="numeric"
-                step="1"
-                min="1"
-                className="jt-input jt-input-num"
-                value={acrossCount}
-                onChange={(e) => onAcrossCountChange(e.target.value)}
-                placeholder="1"
-              />
-              <span className="jt-input-unit">열</span>
-            </div>
-          </div>
-        </div>
-
-        <hr
-          style={{
-            border: "none",
-            borderTop: "1px solid var(--color-split)",
-            margin: "24px 0",
-          }}
-        />
-
-        {/* 현재 남은 롤 측정값 입력 */}
+        {/* 현재 남은 롤 측정값 입력 (항상 표시) */}
         <div
           style={{
             display: "flex",
@@ -659,7 +889,10 @@ export function CalculatorPanel({
                     {formatNumber(result.remainingQuantity)}
                   </span>
                   <span className="jt-kpi-unit">장</span>
-                  <span className="jt-tag jt-tag-accent jt-num" style={{ marginLeft: "auto" }}>
+                  <span
+                    className="jt-tag jt-tag-accent jt-num"
+                    style={{ marginLeft: "auto" }}
+                  >
                     잔여율 {formatNumber(result.remainingPercent, 1)}%
                   </span>
                 </div>

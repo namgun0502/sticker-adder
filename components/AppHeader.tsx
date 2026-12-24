@@ -2,7 +2,7 @@
 
 import React from "react";
 
-export type AppTab = "calculator" | "products" | "history";
+export type AppTab = "calculator" | "history";
 export type DbSyncStatus = "checking" | "connected" | "local";
 
 interface AppHeaderProps {
@@ -10,16 +10,12 @@ interface AppHeaderProps {
   activeTab: AppTab;
   /** 탭을 변경할 때 호출되는 함수 */
   onTabChange: (tab: AppTab) => void;
-  /** 등록된 제품 개수 (배지 표시용) */
-  productCount: number;
   /** 저장된 측정 이력 개수 (배지 표시용) */
   recordCount: number;
   /** Supabase 데이터베이스 연결 상태 */
   dbStatus: DbSyncStatus;
   /** 연결 실패 시 상세 안내 */
   dbErrorDetail?: string;
-  /** 수동 새로고침 버튼 클릭 시 실행 */
-  onRefreshDb?: () => void;
 }
 
 /**
@@ -29,11 +25,9 @@ interface AppHeaderProps {
 export function AppHeader({
   activeTab,
   onTabChange,
-  productCount,
   recordCount,
   dbStatus,
   dbErrorDetail,
-  onRefreshDb,
 }: AppHeaderProps) {
   return (
     <>
@@ -77,17 +71,6 @@ export function AppHeader({
                   ? "DB 확인 중..."
                   : "로컬 저장 모드"}
             </span>
-
-            {onRefreshDb && (
-              <button
-                type="button"
-                className="jt-btn jt-btn-default jt-btn-sm"
-                onClick={onRefreshDb}
-                title="클라우드 DB에서 최신 목록 다시 불러오기"
-              >
-                동기화
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -108,21 +91,10 @@ export function AppHeader({
             type="button"
             role="tab"
             className="jt-tab-btn"
-            aria-selected={activeTab === "products"}
-            onClick={() => onTabChange("products")}
-          >
-            제품 관리
-            <span className="jt-tab-count">{productCount}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            className="jt-tab-btn"
             aria-selected={activeTab === "history"}
             onClick={() => onTabChange("history")}
           >
-            측정 이력 · 백업
+            측정 이력
             <span className="jt-tab-count">{recordCount}</span>
           </button>
         </div>

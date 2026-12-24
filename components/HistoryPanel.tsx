@@ -1,46 +1,29 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { formatNumber } from "@/lib/rollMath";
-import {
-  downloadBackupJson,
-  downloadRecordsCsv,
-  parseBackupJson,
-} from "@/lib/storage";
-import type { MeasurementRecord, StickerProduct } from "@/lib/types";
+import type { MeasurementRecord } from "@/lib/types";
 
 interface HistoryPanelProps {
   /** 저장된 측정 이력 목록 */
   records: MeasurementRecord[];
-  /** 등록된 제품 목록 (JSON 백업 시 함께 저장) */
-  products: StickerProduct[];
   /** 측정 이력 갱신 콜백 */
   onChangeRecords: (nextRecords: MeasurementRecord[]) => void;
-  /** JSON 백업 복원 시 제품+이력을 한 번에 덮어쓰는 콜백 */
-  onRestoreBackup: (
-    products: StickerProduct[],
-    records: MeasurementRecord[]
-  ) => void;
   /** 사용자에게 짧은 알림 띄우기 */
   onNotify: (message: string) => void;
 }
 
 /**
- * 측정 이력 및 백업 관리 화면 (components/HistoryPanel.tsx)
+ * 측정 이력 관리 화면 (components/HistoryPanel.tsx)
  *
  * - 계산기에서 저장한 잔량 측정 이력을 날짜순으로 보여줍니다.
- * - 엑셀에서 바로 열 수 있는 CSV 다운로드와, 전체 데이터 JSON 백업/복원을 제공합니다.
  */
 export function HistoryPanel({
   records,
-  products,
   onChangeRecords,
-  onRestoreBackup,
   onNotify,
 }: HistoryPanelProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
-  const [restoreError, setRestoreError] = useState("");
 
   const handleDeleteRecord = (id: string) => {
     onChangeRecords(records.filter((r) => r.id !== id));
@@ -53,90 +36,8 @@ export function HistoryPanel({
     onNotify("모든 측정 이력을 비웠습니다.");
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    setRestoreError("");
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      const text = await file.text();
-      const parsed = parseBackupJson(text);
-      if (!parsed.ok) {
-        setRestoreError(parsed.error);
-        return;
-      }
-      onRestoreBackup(parsed.products, parsed.records);
-      onNotify(
-        `백업 복원 완료: 제품 ${parsed.products.length}개, 이력 ${parsed.records.length}건`
-      );
-    } catch {
-      setRestoreError("백업 파일을 읽는 중 문제가 발생했습니다.");
-    } finally {
-      // 같은 파일을 다시 선택할 수 있도록 입력값 초기화
-      e.target.value = "";
-    }
-  };
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-      {/* 상단 데이터 백업/내보내기 카드 */}
-      <section className="jt-card" aria-label="데이터 내보내기 및 백업">
-        <div className="jt-card-header" style={{ marginBottom: "12px" }}>
-          <div>
-            <h2 className="jt-card-title">데이터 내보내기 · 백업</h2>
-            <p className="jt-card-desc">
-              현재 데이터는 이 브라우저에 자동 저장됩니다. PC를 옮기거나 안전하게 보관하려면 백업 파일로 내려받으세요.
-            </p>
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="jt-btn jt-btn-primary"
-            disabled={records.length === 0}
-            onClick={() => downloadRecordsCsv(records)}
-          >
-            엑셀(CSV) 다운로드
-          </button>
-
-          <button
-            type="button"
-            className="jt-btn jt-btn-default"
-            onClick={() => downloadBackupJson(products, records)}
-          >
-            전체 백업(JSON) 저장
-          </button>
-
-          <button
-            type="button"
-            className="jt-btn jt-btn-accent"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            백업 파일(JSON) 불러오기
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,application/json"
-            style={{ display: "none" }}
-            onChange={handleFileChange}
-          />
-        </div>
-
-        {restoreError && (
-          <div
-            className="jt-alert jt-alert-error"
-            style={{ marginTop: "12px" }}
-            role="alert"
-          >
-            {restoreError}
-          </div>
-        )}
-      </section>
-
-      {/* 측정 이력 목록 카드 */}
-      <section className="jt-card" aria-label="측정 이력 목록">
+    <section className="jt-card" aria-label="측정 이력 목록">
         <div className="jt-card-header">
           <div>
             <h2 className="jt-card-title">잔량 측정 이력</h2>
@@ -272,6 +173,5 @@ export function HistoryPanel({
           </div>
         )}
       </section>
-    </div>
   );
 }

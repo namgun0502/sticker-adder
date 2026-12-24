@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppHeader, type AppTab, type DbSyncStatus } from "@/components/AppHeader";
 import { CalculatorPanel } from "@/components/CalculatorPanel";
 import { HistoryPanel } from "@/components/HistoryPanel";
-import { ProductManager } from "@/components/ProductManager";
 import {
   DEFAULT_SAMPLE_PRODUCTS,
   loadProducts,
@@ -284,33 +283,14 @@ export function StickerApp({
     showToast("측정 이력에 저장했습니다.");
   };
 
-  const handleRestoreBackup = (
-    nextProducts: StickerProduct[],
-    nextRecords: MeasurementRecord[]
-  ) => {
-    setProducts(nextProducts);
-    setRecords(nextRecords);
-    if (dbStatus === "connected") {
-      void upsertProductsToDb(nextProducts);
-      void upsertRecordsToDb(nextRecords);
-    }
-    if (nextProducts.length > 0) {
-      applyProductToCalculator(nextProducts[0].id, nextProducts);
-    } else {
-      setSelectedProductId("");
-    }
-  };
-
   return (
     <div className="jt-shell">
       <AppHeader
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        productCount={products.length}
         recordCount={records.length}
         dbStatus={dbStatus}
         dbErrorDetail={dbErrorDetail}
-        onRefreshDb={() => void syncFromSupabase(true)}
       />
 
       <main className="jt-main">
@@ -327,6 +307,7 @@ export function StickerApp({
         {activeTab === "calculator" && (
           <CalculatorPanel
             products={products}
+            onChangeProducts={handleChangeProducts}
             selectedProductId={selectedProductId}
             onSelectProduct={(id) => applyProductToCalculator(id)}
             newRollDiameter={newRollDiameter}
@@ -348,15 +329,6 @@ export function StickerApp({
             roundingMode={roundingMode}
             onRoundingModeChange={setRoundingMode}
             onSaveRecord={handleSaveRecord}
-            onGoProducts={() => setActiveTab("products")}
-          />
-        )}
-
-        {activeTab === "products" && (
-          <ProductManager
-            products={products}
-            onChangeProducts={handleChangeProducts}
-            onUseProductInCalculator={handleUseProductInCalculator}
             onNotify={showToast}
           />
         )}
@@ -364,9 +336,7 @@ export function StickerApp({
         {activeTab === "history" && (
           <HistoryPanel
             records={records}
-            products={products}
             onChangeRecords={handleChangeRecords}
-            onRestoreBackup={handleRestoreBackup}
             onNotify={showToast}
           />
         )}
