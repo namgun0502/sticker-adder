@@ -64,6 +64,9 @@ export function ProductSidebar({
   onNotify,
 }: ProductSidebarProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchFilter, setSearchFilter] = useState<"all" | "name" | "code">(
+    "all"
+  );
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [form, setForm] = useState<NewProductFormState>(EMPTY_NEW_FORM);
@@ -72,13 +75,20 @@ export function ProductSidebar({
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return products;
-    return products.filter(
-      (p) =>
+    return products.filter((p) => {
+      if (searchFilter === "name") {
+        return p.name.toLowerCase().includes(q);
+      }
+      if (searchFilter === "code") {
+        return p.code.toLowerCase().includes(q);
+      }
+      return (
         p.name.toLowerCase().includes(q) ||
         p.code.toLowerCase().includes(q) ||
         p.memo.toLowerCase().includes(q)
-    );
-  }, [products, searchQuery]);
+      );
+    });
+  }, [products, searchQuery, searchFilter]);
 
   // 새 제품 등록 모달 실시간 미리보기
   const preview = useMemo(() => {
@@ -227,15 +237,47 @@ export function ProductSidebar({
         </button>
       </div>
 
-      {/* 검색창 */}
-      <div style={{ marginBottom: "12px" }}>
+      {/* 검색 필터 (전체 / 제품명 / 코드) + 검색창 */}
+      <div style={{ marginBottom: "12px", display: "flex", flexDirection: "column", gap: "8px" }}>
+        <div
+          className="jt-segmented"
+          style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}
+          role="group"
+          aria-label="검색 필터 선택"
+        >
+          {(
+            [
+              { id: "all", label: "전체" },
+              { id: "name", label: "제품명" },
+              { id: "code", label: "코드" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className="jt-seg-item"
+              style={{ minHeight: "28px" }}
+              aria-pressed={searchFilter === tab.id}
+              onClick={() => setSearchFilter(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         <input
           type="search"
           className="jt-input"
           style={{ minHeight: "34px", fontSize: "var(--fs-xs)" }}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="제품명·코드 검색..."
+          placeholder={
+            searchFilter === "name"
+              ? "제품명으로만 검색..."
+              : searchFilter === "code"
+                ? "품목코드로만 검색..."
+                : "전체(제품명·코드) 검색..."
+          }
           aria-label="제품 검색"
         />
       </div>

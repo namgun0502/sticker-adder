@@ -160,7 +160,7 @@ export function HistoryPanel({
                     <td>
                       <button
                         type="button"
-                        className="jt-btn jt-btn-default jt-btn-sm"
+                        className="jt-btn jt-btn-danger jt-btn-sm"
                         onClick={() => handleDeleteRecord(rec.id)}
                       >
                         삭제

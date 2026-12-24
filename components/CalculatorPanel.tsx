@@ -805,28 +805,26 @@ export function CalculatorPanel({
           </span>
         </div>
 
-        {/* 빠른 지름 조절 도우미 (자가 애매할 때 미세 조정) */}
-        {measureMode === "outerDiameter" && (
-          <div className="jt-chip-row" style={{ marginTop: "10px" }}>
-            {[-10, -5, -1, 1, 5, 10].map((delta) => (
-              <button
-                key={delta}
-                type="button"
-                className="jt-chip jt-num"
-                onClick={() => {
-                  const base = Number(measuredValue) || 0;
-                  let next = Math.max(0, Math.round((base + delta) * 10) / 10);
-                  if (maxMeasuredMm !== undefined) {
-                    next = Math.min(maxMeasuredMm, next);
-                  }
-                  onMeasuredValueChange(String(next));
-                }}
-              >
-                {delta > 0 ? `+${delta}mm` : `${delta}mm`}
-              </button>
-            ))}
-          </div>
-        )}
+        {/* 빠른 측정값 조절 도우미 (자가 애매할 때 미세 조정) */}
+        <div className="jt-chip-row" style={{ marginTop: "10px" }}>
+          {[-10, -5, -1, 1, 5, 10].map((delta) => (
+            <button
+              key={delta}
+              type="button"
+              className="jt-chip jt-num"
+              onClick={() => {
+                const base = Number(measuredValue) || 0;
+                let next = Math.max(0, Math.round((base + delta) * 10) / 10);
+                if (maxMeasuredMm !== undefined) {
+                  next = Math.min(maxMeasuredMm, next);
+                }
+                onMeasuredValueChange(String(next));
+              }}
+            >
+              {delta > 0 ? `+${delta}mm` : `${delta}mm`}
+            </button>
+          ))}
+        </div>
       </section>
 
       {/* 우측: 실시간 단면 시각화 및 계산 결과 */}

@@ -318,63 +318,65 @@ body {
 }
 
 .jt-btn-default {
-  background-color: var(--color-bg-container);
-  color: var(--color-text);
-  border-color: var(--color-border-strong);
+  background-color: var(--neutral-700);
+  color: var(--neutral-0);
+  border-color: var(--neutral-700);
 }
 
 .jt-btn-default:hover:not(:disabled) {
-  background-color: var(--color-fill-hover);
+  background-color: var(--neutral-600);
+  border-color: var(--neutral-600);
 }
 
 .jt-btn-accent {
-  background-color: var(--color-accent-bg);
-  color: var(--color-text-selected);
-  border-color: var(--color-accent-border);
+  background-color: var(--blue-500);
+  color: var(--neutral-0);
+  border-color: var(--blue-500);
 }
 
 .jt-btn-accent:hover:not(:disabled) {
-  background-color: var(--color-fill-selected);
+  background-color: var(--blue-600);
+  border-color: var(--blue-600);
 }
 
 .jt-btn-danger {
-  background-color: var(--color-error-bg);
-  color: var(--color-error-text);
-  border-color: var(--color-error-border);
+  background-color: var(--red-600);
+  color: var(--neutral-0);
+  border-color: var(--red-600);
 }
 
 .jt-btn-danger:hover:not(:disabled) {
-  filter: brightness(0.96);
-}
-
-.jt-btn-danger-solid {
-  background-color: var(--color-error);
-  color: var(--neutral-0);
-  border-color: var(--color-error);
-}
-
-.jt-btn-danger-solid:hover:not(:disabled) {
   filter: brightness(0.92);
 }
 
+.jt-btn-danger-solid {
+  background-color: var(--red-700);
+  color: var(--neutral-0);
+  border-color: var(--red-700);
+}
+
+.jt-btn-danger-solid:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
 .jt-btn-edit {
-  background-color: var(--color-warning-bg);
-  color: var(--color-warning-text);
-  border-color: var(--color-warning-border);
+  background-color: var(--blue-600);
+  color: var(--neutral-0);
+  border-color: var(--blue-600);
 }
 
 .jt-btn-edit:hover:not(:disabled) {
-  filter: brightness(0.96);
+  filter: brightness(0.92);
 }
 
 .jt-btn-duplicate {
-  background-color: var(--color-science-bg);
-  color: var(--color-science-text);
-  border-color: var(--color-science-border);
+  background-color: var(--teal-600);
+  color: var(--neutral-0);
+  border-color: var(--teal-600);
 }
 
 .jt-btn-duplicate:hover:not(:disabled) {
-  filter: brightness(0.96);
+  filter: brightness(0.92);
 }
 
 /* 세그먼트 토글 (측정 방식, 끝자리 처리 등) */
