@@ -133,14 +133,26 @@ export function ProductManager({
   };
 
   const handleDuplicate = (product: StickerProduct) => {
+    // 제품명과 품목코드가 중복되지 않도록 이름에 번호를 붙이고 코드는 비워서 복제합니다.
+    const existingNames = new Set(
+      products.map((p) => p.name.trim().toLowerCase())
+    );
+    let copyName = `${product.name.trim()} (복사본)`;
+    let copyIndex = 2;
+    while (existingNames.has(copyName.toLowerCase())) {
+      copyName = `${product.name.trim()} (복사본 ${copyIndex})`;
+      copyIndex += 1;
+    }
+
     const duplicated: StickerProduct = {
       ...product,
       id: createId("prod"),
-      name: `${product.name} (복사본)`,
+      name: copyName,
+      code: "",
       updatedAt: new Date().toISOString(),
     };
     onChangeProducts([duplicated, ...products]);
-    onNotify(`"${product.name}" 제품을 복제했습니다.`);
+    onNotify(`"${copyName}"(으)로 복제했습니다. 필요 시 품목코드를 입력해 주세요.`);
   };
 
   const handleDelete = (id: string) => {
@@ -168,6 +180,34 @@ export function ProductManager({
     if (!name) {
       setFormError("제품명을 입력해 주세요.");
       return;
+    }
+
+    // 수정 중인 자기 자신을 제외한 나머지 제품들과 제품명·품목코드 중복 검사
+    const normalizedName = name.toLowerCase();
+    const normalizedCode = form.code.trim().toLowerCase();
+
+    const isDuplicateName = products.some(
+      (p) => p.id !== editingId && p.name.trim().toLowerCase() === normalizedName
+    );
+    if (isDuplicateName) {
+      setFormError(
+        `이미 등록된 제품명("${name}")입니다. 다른 제품명을 입력해 주세요.`
+      );
+      return;
+    }
+
+    if (normalizedCode) {
+      const isDuplicateCode = products.some(
+        (p) =>
+          p.id !== editingId &&
+          p.code.trim().toLowerCase() === normalizedCode
+      );
+      if (isDuplicateCode) {
+        setFormError(
+          `이미 사용 중인 품목코드("${form.code.trim()}")입니다. 다른 품목코드를 입력해 주세요.`
+        );
+        return;
+      }
     }
     if (!Number.isFinite(coreOuterDiameterMm) || coreOuterDiameterMm <= 0) {
       setFormError("가운데 빈 공간(지관) 바깥 지름을 0보다 크게 입력해 주세요.");

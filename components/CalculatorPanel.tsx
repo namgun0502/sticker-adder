@@ -13,7 +13,7 @@ import type {
   StickerProduct,
 } from "@/lib/types";
 import { createId } from "@/lib/storage";
-import { RollCrossSection } from "./RollCrossSection";
+import { RollCrossSection, type RollHighlightPart } from "./RollCrossSection";
 
 interface CalculatorPanelProps {
   /** 등록된 제품 목록 */
@@ -92,6 +92,9 @@ export function CalculatorPanel({
   const [coreWallInput, setCoreWallInput] = useState("2.9");
   // 이력 저장 시 함께 남길 메모
   const [recordMemo, setRecordMemo] = useState("");
+  // 입력칸 호버/포커스 시 오른쪽 단면도에서 강조할 부위
+  const [highlightedPart, setHighlightedPart] =
+    useState<RollHighlightPart>("none");
 
   const selectedProduct = useMemo(
     () => products.find((p) => p.id === selectedProductId) ?? null,
@@ -274,7 +277,13 @@ export function CalculatorPanel({
 
         {/* 새 롤 & 가운데 빈 공간(지관) 기준값 */}
         <div className="jt-form-grid">
-          <div className="jt-field">
+          <div
+            className="jt-field"
+            onMouseEnter={() => setHighlightedPart("newOuter")}
+            onMouseLeave={() => setHighlightedPart("none")}
+            onFocus={() => setHighlightedPart("newOuter")}
+            onBlur={() => setHighlightedPart("none")}
+          >
             <label htmlFor="new-roll-diameter" className="jt-label">
               <span>
                 새 롤 바깥 지름<span className="jt-label-req">*</span>
@@ -319,7 +328,13 @@ export function CalculatorPanel({
           </div>
 
           {/* 가운데 빈 공간(지관) 외경 */}
-          <div className="jt-field jt-field-full">
+          <div
+            className="jt-field jt-field-full"
+            onMouseEnter={() => setHighlightedPart("coreOuter")}
+            onMouseLeave={() => setHighlightedPart("none")}
+            onFocus={() => setHighlightedPart("coreOuter")}
+            onBlur={() => setHighlightedPart("none")}
+          >
             <label htmlFor="core-diameter" className="jt-label">
               <span>
                 가운데 빈 공간(지관) 바깥 지름<span className="jt-label-req">*</span>
@@ -742,6 +757,7 @@ export function CalculatorPanel({
               currentOuterDiameterMm={result.currentOuterDiameterMm}
               remainingPercent={result.remainingPercent}
               isValid={result.isValid}
+              highlightedPart={highlightedPart}
             />
           </div>
 
